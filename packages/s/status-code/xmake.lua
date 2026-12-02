@@ -4,9 +4,10 @@ package("status-code", function()
     set_description("Proposed SG14 status_code for the C++ standard")
     set_license("Apache-2.0")
 
-    add_urls("https://github.com/ned14/status-code.git", { submodules = false })
+    add_urls("https://github.com/Arthapz/status-code.git", { submodules = false })
 
     add_versions("2026.06.02", "0487928a24321dd78af740a0fbf5ca509f216889")
+    add_versions("2026.12.02", "a5afd9cc15b2c811d9d7465853e4a1d6100f816a")
 
     add_deps("cmake")
 
