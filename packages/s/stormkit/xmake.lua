@@ -106,6 +106,8 @@ package("stormkit", function()
         component:add("links", "stormkit-main" .. suffix)
 
         component:add("deps", "core")
+
+        if package:is_plat("macosx") then component:add("frameworks", "CoreFoundation") end
     end)
 
     on_component("log", function(package, component)
@@ -135,7 +137,7 @@ package("stormkit", function()
 
             component:add("links", "stormkit-image" .. suffix)
 
-            component:add("deps", "core")
+            component:add("deps", "core", "math")
 
             package:add("deps", "libktx", "libpng")
             package:add("deps", "libjpeg-turbo", is_plat("windows") and {
@@ -157,7 +159,7 @@ package("stormkit", function()
             component:add("deps", "core", "log", "wsi", "image")
             component:add("defines", "STORMKIT_GPU_VULKAN")
 
-            package:add("deps", "volk", { version = "1.4.335" })
+            package:add("deps", "volk", { version = "1.4.335", system = false })
             package:add("deps", "vulkan-headers", {
                 version = "1.4.335",
                 system = false,
@@ -178,7 +180,7 @@ package("stormkit", function()
                 .. (package:config("debug") and "-debug" or "")
             component:add("links", "stormkit-wsi" .. suffix)
 
-            component:add("deps", "core")
+            component:add("deps", "core", "log")
 
             if package:is_plat("linux") then
                 package:add(
