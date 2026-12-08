@@ -40,7 +40,7 @@ package("stormkit", function()
     add_versions("20260206", "a1559694da2401281e7a5a100d9fad9a2f0ad3e0")
     add_versions("20260208", "9a5180192045abab69e745d2a697191357387d63")
 
-    add_versions("dev", "4c5ef59eb63ed80d9a4d0c64f2967342ed523d4e")
+    add_versions("dev", "70060edef179988981025c3ba7e9e211a4e758da")
 
     add_bindirs("bin")
     add_includedirs("include")
