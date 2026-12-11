@@ -112,6 +112,38 @@ add_library(miniz ALIAS miniz::miniz)
 get_target_property(MINIZ_INCLUDE_DIRS miniz::miniz INTERFACE_INCLUDE_DIRECTORIES)
 include_directories(MINIZ_INCLUDE_DIRS)]], {plain = true})
 
+        -- newer libc++ and MSVC STL 202604+ reject DXC's
+        -- std::is_nothrow_constructible specializations in
+        -- include/llvm/ADT/StringRef.h with a hard error, which breaks the DXC
+        -- source build slang runs on macOS (DirectXShaderCompiler#8306). the
+        -- macOS CI toolchain is Homebrew LLVM (compiler id "Clang", not
+        -- "AppleClang"), so FetchDXC.cmake's AppleClang-only
+        -- -Wno-invalid-specialization suppression never kicks in; patch the
+        -- header instead. disable the specializations exactly like upstream
+        -- DXC does (microsoft/DirectXShaderCompiler@bacbfaa), keeping them for
+        -- the standard libraries that still need them. anchor on a single line
+        -- so the match is line-ending independent, and assert the replacement
+        -- landed: io.replace is a silent no-op on a miss, which would ship a
+        -- broken macOS build
+        local _, dxc_stringref_guard_count = io.replace("cmake/FetchDXC.cmake",
+            [[    set(_dxc_build_dir "${dxc_source_BINARY_DIR}")]],
+            [[    set(_dxc_build_dir "${dxc_source_BINARY_DIR}")
+
+    # newer libc++ and MSVC STL 202604+ reject the
+    # std::is_nothrow_constructible specializations in
+    # include/llvm/ADT/StringRef.h with a hard error
+    # (DirectXShaderCompiler#8306); disable them like upstream DXC does,
+    # keeping them for the standard libraries that still need them
+    file(READ "${_dxc_src_dir}/include/llvm/ADT/StringRef.h" _dxc_stringref_content)
+    string(REPLACE "// misclassifies the the construction as nothrow.\nnamespace std {"
+                   "// misclassifies the the construction as nothrow.\n#if !defined(_LIBCPP_VERSION) && !(defined(_MSVC_STL_UPDATE) && _MSVC_STL_UPDATE >= 202604L)\nnamespace std {"
+                   _dxc_stringref_content "${_dxc_stringref_content}")
+    string(REPLACE "}\n// HLSL Change Ends"
+                   "}\n#endif\n// HLSL Change Ends"
+                   _dxc_stringref_content "${_dxc_stringref_content}")
+    file(WRITE "${_dxc_src_dir}/include/llvm/ADT/StringRef.h" "${_dxc_stringref_content}")]], {plain = true})
+        assert(dxc_stringref_guard_count == 1, "failed to patch cmake/FetchDXC.cmake with the DXC StringRef.h STL guard")
+
         local builddir = "build"
         local cmake = import("package.tools.cmake")
         if not package:config("slangc") then
