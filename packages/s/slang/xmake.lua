@@ -144,6 +144,24 @@ include_directories(MINIZ_INCLUDE_DIRS)]], {plain = true})
     file(WRITE "${_dxc_src_dir}/include/llvm/ADT/StringRef.h" "${_dxc_stringref_content}")]], {plain = true})
         assert(dxc_stringref_guard_count == 1, "failed to patch cmake/FetchDXC.cmake with the DXC StringRef.h STL guard")
 
+        -- several DXC sources use std::nothrow without including <new>
+        -- (Unicode.cpp, DxilRootSignatureSerializer.cpp, LegacyPassManager.cpp,
+        -- HLSLOptions.cpp); newer libc++ no longer pulls <new> in transitively,
+        -- so the macOS DXC source build fails with "no member named 'nothrow' in
+        -- namespace 'std'" (upstream DXC@9a2ee990 fixes only Unicode.cpp, and the
+        -- pinned DXC rev predates it). force-include <new> for the whole DXC
+        -- sub-build instead of patching each file, so any remaining straggler is
+        -- covered too. single-line anchor keeps the match line-ending independent.
+        local _, dxc_new_include_count = io.replace("cmake/FetchDXC.cmake",
+            [[    # A SHA256 hash keeps the stamp content short regardless of argument length.]],
+            [[    # force-include <new> so DXC sources that use std::nothrow without
+    # including it (Unicode.cpp and friends) build against newer libc++,
+    # which no longer provides <new> transitively (DXC@9a2ee990).
+    list(APPEND _dxc_configure_args "-DCMAKE_CXX_FLAGS=-include new")
+
+    # A SHA256 hash keeps the stamp content short regardless of argument length.]], {plain = true})
+        assert(dxc_new_include_count == 1, "failed to patch cmake/FetchDXC.cmake with the DXC <new> force-include")
+
         local builddir = "build"
         local cmake = import("package.tools.cmake")
         if not package:config("slangc") then
